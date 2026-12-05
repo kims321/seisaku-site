@@ -1,81 +1,49 @@
-(() => {
-  const root = document.querySelector('#feature-demo');
-  if (!root) return;
-  const choices = [...document.querySelectorAll('.feature-choice')];
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let cleanup = () => {};
-  const photos = ['work-house.png','work-kitchen.png','work-deck.png','living.png','kitchen.png','deck.png'];
-  const button = (text, attrs = '') => `<button type="button" ${attrs}>${text}</button>`;
-  function show(index) {
-    cleanup(); cleanup = () => {};
-    choices.forEach((el, i) => el.setAttribute('aria-pressed', String(i === index)));
-    root.scrollTop = 0;
-    if (index === 0) calendar();
-    if (index === 1) form();
-    if (index === 2) language();
-    if (index === 3) calculator();
-    if (index === 4) filter();
-    if (index === 5) scrollDemo();
-    if (index === 6) house();
-    if (index === 7) member();
-    if (index === 8) chat();
+/* Interactive design studies, shared by the home and web pages. */
+(()=>{
+ const viewport=document.querySelector('.motion-viewport'); if(!viewport)return;
+ const buttons=[...document.querySelectorAll('[data-motion]')], reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const restaurant='demos/restaurant/images/', construction='demos/construction/images/';
+ let cleanup=()=>{}, current=-1;
+ const nav=(brand)=>`<div class="study-nav"><b>${brand}</b><span>こだわり</span><span>メニュー</span><span>店内</span><span>アクセス</span><span>予約</span></div>`;
+ const img=(src,alt='')=>`<img src="${src}" alt="${alt}">`;
+ function scale(){const w=viewport.clientWidth;viewport.style.height=`${w*720/1280}px`;const stage=viewport.querySelector('.study');if(stage)stage.style.transform=`scale(${w/1280})`}
+ new ResizeObserver(scale).observe(viewport);
+ function show(i){if(i===current)return;cleanup();cleanup=()=>{};current=i;buttons.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.motion===i)));viewport.innerHTML='<div class="study"></div>';const stage=viewport.firstElementChild;
+ if(i===0){stage.innerHTML=`<div class="menu-study">${nav('食堂 こもれび')}<div class="menu-line"></div><div class="menu-drop"><div><small>OUR MENU</small><h3>今日も、ほっとする<br>ごはんを。</h3></div>${[['daily.png','日替わり定食'],['fish.png','焼き魚定食'],['chicken.png','鶏のから揚げ定食']].map(([f,n])=>`<article>${img(restaurant+f)}<b>${n}</b></article>`).join('')}</div><div class="menu-hero"><small>SHOKUDO KOMOREBI</small><h2>いつもの日を、<br>おいしく。</h2><p>季節の恵みを、食卓へ。</p></div></div>`;const bar=stage.querySelector('.study-nav'),line=stage.querySelector('.menu-line'),drop=stage.querySelector('.menu-drop');bar.querySelectorAll('span').forEach((el,j)=>{const move=()=>{line.style.width=el.offsetWidth+'px';line.style.left=el.offsetLeft+'px';line.style.opacity=1;drop.classList.toggle('open',j===1)};el.addEventListener('pointerenter',move);el.addEventListener('click',move)});stage.querySelector('.menu-study').addEventListener('pointerleave',()=>{drop.classList.remove('open');line.style.opacity=0})}
+ if(i===1){stage.innerHTML=`<div class="house-study"><div class="house-copy"><small>MIDORIDAI HOME BUILDERS</small><h3>みどり台工務店</h3><h2>暮らしに寄り添う、<br>住まいづくり。</h2><p>この街と、これからの毎日を。</p><span>私たちの家づくり　↗</span></div><div class="house-canvas" aria-label="ドラッグして家を回す"></div></div>`;let dead=false,dispose=()=>{};cleanup=()=>{dead=true;dispose()};initHouse(stage.querySelector('.house-canvas'),()=>dead).then(fn=>{if(dead)fn();else dispose=fn}).catch(()=>{});}
+ if(i===2){const cards=[['work-house.png','新築','緑と暮らす家'],['work-kitchen.png','リフォーム','光の入る台所'],['work-deck.png','外構','庭とつながるデッキ'],['living.png','新築','木のぬくもりの家'],['kitchen.png','リフォーム','家族の集う場所'],['deck.png','外構','季節を楽しむ庭']];stage.innerHTML=`<div class="filter-study"><div class="construction-head"><b>みどり台工務店</b><span>家づくり　　施工例　　私たちについて　　お問い合わせ ↗</span></div><div class="filter-title"><div><small>OUR WORKS</small><h2>暮らしの風景</h2></div><div class="filter-pills">${['すべて','新築','リフォーム','外構'].map((x,j)=>`<button class="${j===0?'active':''}">${x}</button>`).join('')}</div></div><div class="works">${cards.map(([f,c,n])=>`<article data-kind="${c}"><div>${img(construction+f)}</div><small>${c}</small><b>${n}</b></article>`).join('')}</div></div>`;const grid=stage.querySelector('.works'),items=[...grid.children];stage.querySelectorAll('.filter-pills button').forEach(b=>b.onclick=()=>{const before=new Map(items.filter(x=>!x.hidden).map(x=>[x,x.getBoundingClientRect()]));stage.querySelectorAll('.filter-pills button').forEach(x=>x.classList.toggle('active',x===b));items.forEach(x=>{const hide=b.textContent!=='すべて'&&x.dataset.kind!==b.textContent;if(hide&&!x.hidden&&!reduced.matches){const ghost=x.cloneNode(true),r=x.getBoundingClientRect(),g=grid.getBoundingClientRect(),ratio=viewport.clientWidth/1280;ghost.style.cssText=`position:absolute;left:${(r.left-g.left)/ratio}px;top:${(r.top-g.top)/ratio}px;width:${r.width/ratio}px;pointer-events:none`;grid.append(ghost);ghost.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.85)'}],{duration:500}).onfinish=()=>ghost.remove()}x.hidden=hide});items.filter(x=>!x.hidden).forEach(x=>{const old=before.get(x),now=x.getBoundingClientRect(),ratio=viewport.clientWidth/1280;if(old&&!reduced.matches)x.animate([{transform:`translate(${(old.left-now.left)/ratio}px,${(old.top-now.top)/ratio}px)`},{transform:'translate(0,0)'}],{duration:500,easing:'ease-in-out'});else if(!old&&!reduced.matches)x.animate([{opacity:0,transform:'scale(.85)'},{opacity:1,transform:'scale(1)'}],{duration:500})})})}
+ if(i===3){
+  const dishes=[['fish.png','焼き魚定食','香ばしく焼いた魚に、季節の小鉢を添えて。','1,280円'],['chicken.png','鶏と野菜の定食','やわらかな鶏肉と旬の野菜を、丁寧に仕上げました。','1,320円'],['daily.png','日替わり定食','その日の恵みを楽しむ、こもれびの定食です。','1,200円']];
+  stage.innerHTML=`<div class="page-study"><div class="page-list"><div class="page-nav"><b>食堂 こもれび</b><span>こだわり</span><button class="page-menu">メニュー</button><span>店内</span><span>アクセス</span></div><div class="page-intro"><small>SHOKUDO KOMOREBI</small><h2>今日の食卓に、<br>やさしいおいしさを。</h2><p>季節の恵みを、ひと皿ずつ。</p></div><div class="page-cards">${dishes.map(([f,n],j)=>`<button class="page-card" data-dish="${j}"><div class="page-photo">${img(restaurant+f,'')}</div><span><small>TEISHOKU 0${j+1}</small><b>${n}</b><i>↗</i></span></button>`).join('')}</div></div><div class="page-detail" hidden><button class="page-back">← 戻る</button><div class="page-banner"></div><div class="page-detail-copy"><small>SHOKUDO KOMOREBI / MENU</small><h2></h2><p></p><strong></strong></div></div></div>`;
+  const list=stage.querySelector('.page-list'),detail=stage.querySelector('.page-detail'),banner=stage.querySelector('.page-banner');let selected=0,busy=false,alive=true;
+  function change(open,j=selected){if(busy)return;busy=true;selected=j;const card=list.querySelectorAll('.page-card')[j],photo=card.querySelector('.page-photo'),data=dishes[j];
+   if(open){banner.innerHTML=img(restaurant+data[0],'');detail.querySelector('h2').textContent=data[1];detail.querySelector('p').textContent=data[2];detail.querySelector('strong').textContent=data[3]}
+   if(open&&!reduced.matches){const root=stage.getBoundingClientRect(),ratio=viewport.clientWidth/1280;list.querySelectorAll('.page-card').forEach((el,k)=>{if(k===j)return;const r=el.getBoundingClientRect(),ghost=el.cloneNode(true);ghost.classList.add('page-flying');ghost.style.cssText=`left:${(r.left-root.left)/ratio}px;top:${(r.top-root.top)/ratio}px;width:${r.width/ratio}px;height:${r.height/ratio}px`;stage.append(ghost);ghost.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(35px)'}],{duration:450,easing:'ease-out',fill:'forwards'}).finished.then(()=>ghost.remove(),()=>ghost.remove())})}
+   const swap=()=>{list.hidden=open;detail.hidden=!open};
+   const finish=()=>{busy=false;if(alive)(open?detail.querySelector('.page-back'):card).focus({preventScroll:true})};
+   if(reduced.matches){swap();(open?detail:list).animate([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'}).finished.then(finish,finish);return}
+    const source=open?photo:banner,first=source.getBoundingClientRect(),ratio=viewport.clientWidth/1280,root=stage.getBoundingClientRect();const clone=document.createElement('div');clone.className='page-flying';clone.innerHTML=img(restaurant+data[0],'');const rect=r=>({left:`${(r.left-root.left)/ratio}px`,top:`${(r.top-root.top)/ratio}px`,width:`${r.width/ratio}px`,height:`${r.height/ratio}px`});Object.assign(clone.style,rect(first));stage.append(clone);swap();const target=open?banner:photo,last=target.getBoundingClientRect();target.style.visibility='hidden';const anim=clone.animate([rect(first),rect(last)],{duration:700,easing:'cubic-bezier(.16,1,.3,1)',fill:'both'});anim.finished.then(()=>{target.style.visibility='';clone.remove();finish()},()=>{target.style.visibility='';clone.remove();finish()});
+   if(open){detail.querySelectorAll('.page-detail-copy > *').forEach((el,k)=>el.animate([{opacity:0,transform:'translateY(25px)'},{opacity:1,transform:'translateY(0)'}],{duration:500,delay:150+k*80,easing:'ease-out',fill:'both'}))}
   }
-  function calendar() {
-    const now = new Date(), year = now.getFullYear(), month = now.getMonth();
-    const start = new Date(year, month, 1).getDay(), days = new Date(year, month + 1, 0).getDate();
-    root.innerHTML = `<div class="fd-inner"><h3>予約カレンダー</h3><h4>${year}年 ${month + 1}月</h4><div class="fd-calendar">${['日','月','火','水','木','金','土'].map(x => `<b>${x}</b>`).join('')}${'<span></span>'.repeat(start)}${Array.from({length: days}, (_, i) => button(i + 1, `data-day="${i + 1}" ${((i + 1) % 5 === 0 || new Date(year, month, i + 1).setHours(23,59,59,999) < now.getTime()) ? 'disabled' : ''}`)).join('')}</div><div class="fd-times"></div><p class="fd-result" aria-live="polite"></p></div>`;
-    root.querySelectorAll('[data-day]').forEach(el => el.onclick = () => {
-      root.querySelectorAll('[data-day]').forEach(b => b.classList.remove('active')); el.classList.add('active');
-      root.querySelector('.fd-result').textContent = '';
-      const times = root.querySelector('.fd-times'); times.innerHTML = `<p>${month + 1}月${el.dataset.day}日</p><div class="fd-pills">${Array.from({length:8}, (_, i) => button(`${i + 10}:00`, `data-time="${i + 10}:00"`)).join('')}</div>`;
-      times.querySelectorAll('button').forEach(b => b.onclick = () => { times.querySelectorAll('button').forEach(x => x.classList.remove('active')); b.classList.add('active'); root.querySelector('.fd-result').textContent = `${month + 1}月${el.dataset.day}日 ${b.dataset.time} で予約を受け付けました`; });
-    });
-  }
-  function form() {
-    root.innerHTML = `<div class="fd-inner"><h3>お問い合わせフォーム</h3><form class="fd-form" novalidate><label>お名前<input name="name" autocomplete="off"><small></small></label><label>メール<input name="email" type="email" autocomplete="off"><small></small></label><label>内容<textarea name="message" rows="3"></textarea><small></small></label><button>送信</button><p class="fd-result" aria-live="polite"></p></form></div>`;
-    const f = root.querySelector('form');
-    function validate(input) { const error = !input.value.trim() ? '入力してください。' : input.name === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value.trim()) ? 'メールの形を確認してください。' : ''; input.nextElementSibling.textContent = error; input.setAttribute('aria-invalid', String(!!error)); return !error; }
-    f.querySelectorAll('input, textarea').forEach(el => el.addEventListener('blur', () => validate(el)));
-    f.onsubmit = e => { e.preventDefault(); const valid = [...f.querySelectorAll('input, textarea')].map(validate).every(Boolean); f.querySelector('.fd-result').textContent = valid ? '送信しました（見本のため実際には送られません）' : ''; };
-  }
-  function language() {
-    const langs = [['日本語','食堂 こもれび','旬の食材を使った、ほっとするごはん。','メニューを見る'],['English','Komorebi Dining','Comforting meals made with seasonal ingredients.','View menu'],['中文','木漏日食堂','使用时令食材制作的暖心饭菜。','查看菜单'],['한국어','코모레비 식당','제철 재료로 만든 따뜻한 식사.','메뉴 보기']];
-    root.innerHTML = `<div class="fd-inner fd-language"><div class="fd-pills">${langs.map((l,i) => button(l[0], `data-lang="${i}"`)).join('')}</div><div class="fd-language-content"></div></div>`;
-    const render = i => { const l = langs[i]; root.querySelector('.fd-language-content').innerHTML = `<h3>${l[1]}</h3><p>${l[2]}</p><button type="button">${l[3]}</button>`; root.querySelectorAll('[data-lang]').forEach((b,j) => b.classList.toggle('active', i === j)); };
-    root.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => render(+b.dataset.lang)); render(0);
-  }
-  function calculator() {
-    root.innerHTML = `<div class="fd-inner"><h3>料金シミュレーター</h3><label>ページ数 <strong id="fd-pages">5</strong><input type="range" min="1" max="20" value="5"></label><div class="fd-checks"><label><input type="checkbox" value="30000"> 予約</label><label><input type="checkbox" value="25000"> 多言語</label><label><input type="checkbox" value="20000"> ブログ</label></div><div class="fd-total"><small>例</small><strong></strong></div></div>`;
-    const update = () => { const pages = +root.querySelector('[type=range]').value; root.querySelector('#fd-pages').textContent = pages; const total = 40000 + pages * 10000 + [...root.querySelectorAll(':checked')].reduce((a,b) => a + +b.value, 0); root.querySelector('.fd-total strong').textContent = `${total.toLocaleString()}円`; }; root.oninput = update; cleanup = () => { root.oninput = null; }; update();
-  }
-  function filter() {
-    const cats = ['新築','リフォーム','外構','新築','リフォーム','外構'];
-    root.innerHTML = `<div class="fd-inner"><h3>施工例</h3><div class="fd-pills">${['すべて','新築','リフォーム','外構'].map(x => button(x, `data-cat="${x}"`)).join('')}</div><div class="fd-cards">${photos.map((p,i) => `<article data-category="${cats[i]}"><img src="demos/construction/images/${p}" alt=""><span>${cats[i]}</span></article>`).join('')}</div></div>`;
-    root.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { root.querySelectorAll('[data-cat]').forEach(x => x.classList.toggle('active', x === b)); root.querySelectorAll('.fd-cards article').forEach(card => { card.hidden = b.dataset.cat !== 'すべて' && b.dataset.cat !== card.dataset.category; if (!card.hidden && card.animate && !reduced.matches) card.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}],{duration:300}); }); }); root.querySelector('[data-cat]').click();
-  }
-  function scrollDemo() {
-    root.innerHTML = `<div class="fd-scroll" tabindex="0" aria-label="スクロールで動く演出"><div class="fd-scroll-intro"><h3>スクロールで動く演出</h3><span>↓</span></div><div class="fd-scroll-photo"><img src="demos/construction/images/work-house.png" alt=""></div><div class="fd-reveal"><h3>暮らしを、つくる。</h3><p>みどり台工務店</p></div></div>`;
-    const box = root.querySelector('.fd-scroll'), img = box.querySelector('img'), text = box.querySelector('.fd-reveal');
-    const update = () => { if (reduced.matches) return; img.style.transform = `translateY(${Math.min(box.scrollTop * .15, 70)}px) scale(1.2)`; const visible = text.getBoundingClientRect().top < box.getBoundingClientRect().bottom - 20; text.classList.toggle('visible', visible); }; box.addEventListener('scroll', update); update();
-  }
-  function house() {
-    root.innerHTML = `<div class="fd-house-scene" aria-label="ドラッグで回せる家の模型"><div class="fd-house" role="img" aria-label="家の模型"><div class="fd-wall front"><i></i></div><div class="fd-wall back"></div><div class="fd-wall left"></div><div class="fd-wall right"></div><div class="fd-roof roof-a"></div><div class="fd-roof roof-b"></div></div></div>`;
-    const scene = root.querySelector('.fd-house-scene'), model = root.querySelector('.fd-house'); let angle = 25, down = false, last = 0, frame, prev = 0;
-    const draw = () => { model.style.transform = `rotateX(-15deg) rotateY(${angle}deg)`; }; draw();
-    const tick = t => { if (!down && !reduced.matches && prev) { angle += (t - prev) * .012; draw(); } prev = t; frame = requestAnimationFrame(tick); }; frame = requestAnimationFrame(tick);
-    scene.onpointerdown = e => { down = true; last = e.clientX; scene.setPointerCapture(e.pointerId); }; scene.onpointermove = e => { if (down) { angle += (e.clientX - last) * .6; last = e.clientX; draw(); } }; scene.onpointerup = scene.onpointercancel = () => { down = false; }; cleanup = () => cancelAnimationFrame(frame);
-  }
-  function member() {
-    root.innerHTML = `<div class="fd-inner"><h3>会員ページ</h3><form class="fd-form"><label>お名前<input name="name" required autocomplete="off"></label><label>パスワード<input type="password" required autocomplete="off"></label><button>ログイン</button></form></div>`;
-    root.querySelector('form').onsubmit = e => { e.preventDefault(); const name = e.currentTarget.elements.name.value; root.innerHTML = '<div class="fd-inner"><h3></h3><h4>予約の履歴</h4><p>12月18日 14:00</p><p>11月12日 10:00</p><h4>お知らせ</h4><p>年末年始の営業時間について</p><button type="button">ログアウト</button></div>'; root.querySelector('h3').textContent = `${name}さんのマイページ`; root.querySelector('button').onclick = member; };
-  }
-  function chat() {
-    const qa = [['営業時間は？','営業時間は10:00〜17:00です。'],['駐車場はある？','駐車場をご用意しています。'],['予約の変更は？','予約の変更はお問い合わせからご連絡ください。']];
-    root.innerHTML = `<div class="fd-inner fd-chat"><h3>AIチャット</h3><div class="fd-messages" aria-live="polite"></div><div class="fd-pills">${qa.map((q,i) => button(q[0], `data-question="${i}"`)).join('')}</div><form><input aria-label="質問" placeholder="質問を入力" required autocomplete="off"><button>送信</button></form></div>`;
-    let timer; const messages = root.querySelector('.fd-messages');
-    function ask(q, idx) { clearInterval(timer); const user = document.createElement('p'); user.className = 'fd-user'; user.textContent = q; messages.append(user); const answer = document.createElement('p'); messages.append(answer); const response = qa[idx]?.[1] || 'お問い合わせからご質問ください。'; if (reduced.matches) answer.textContent = response; else { let i = 0; timer = setInterval(() => { answer.textContent = response.slice(0, ++i); messages.scrollTop = messages.scrollHeight; if (i >= response.length) clearInterval(timer); }, 35); } messages.scrollTop = messages.scrollHeight; }
-    root.querySelectorAll('[data-question]').forEach(b => b.onclick = () => ask(b.textContent, +b.dataset.question)); root.querySelector('form').onsubmit = e => { e.preventDefault(); const input = e.currentTarget.querySelector('input'), q = input.value.trim(); if (!q) return; const idx = /営業時間|何時|営業/.test(q) ? 0 : /駐車|車/.test(q) ? 1 : /予約|変更|キャンセル/.test(q) ? 2 : -1; ask(q, idx); input.value = ''; }; cleanup = () => clearInterval(timer);
-  }
-  choices.forEach((el,i) => { el.addEventListener('click', () => show(i)); el.addEventListener('mouseenter', () => { if (matchMedia('(hover: hover)').matches && el.getAttribute('aria-pressed') !== 'true') show(i); }); });
-  show(0);
+  list.querySelectorAll('.page-card').forEach((el,j)=>el.addEventListener('click',()=>change(true,j)));list.querySelector('.page-menu').addEventListener('click',()=>change(true,0));detail.querySelector('.page-back').addEventListener('click',()=>change(false));cleanup=()=>{alive=false};
+ }
+ if(i===4){stage.innerHTML=`<div class="gallery-study"><div class="gallery-head"><b>食堂 こもれび</b><span>こだわり　　 おしながき　　 店舗案内</span></div><small>THE MOMENTS AT KOMOREBI</small><h2>おいしい時間の、<br>その先へ。</h2><div class="gallery">${[['interior-v2.png','店内'],['daily.png','季節の定食'],['preparation.png','料理の支度'],['fish.png','焼き魚']].map(([f,n])=>`<article><div class="gallery-photo">${img(restaurant+f,n)}<i></i></div><span>${n}　↗</span></article>`).join('')}</div></div>`;const gallery=stage.querySelector('.gallery');gallery.querySelectorAll('article').forEach(el=>{el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;el.style.setProperty('--rx',`${(0.5-y)*16}deg`);el.style.setProperty('--ry',`${(x-.5)*16}deg`);el.style.setProperty('--light',`${x*100}%`)});el.addEventListener('pointerleave',()=>{el.style.setProperty('--rx','0deg');el.style.setProperty('--ry','0deg')})})}
+ scale(); }
+ buttons.forEach(b=>{const activate=()=>{const home=document.querySelector('.motion-home');if(home){home.hidden=false;document.querySelector('.demo-display').hidden=true;document.querySelector('.demo-stage > .phone-frame').hidden=true;document.querySelectorAll('[data-demo]').forEach(x=>x.classList.remove('selected'))}show(+b.dataset.motion)};b.addEventListener('click',activate);b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')activate()})});
+ document.querySelectorAll('[data-demo]').forEach(b=>{const restore=()=>{const home=document.querySelector('.motion-home');if(home){home.hidden=true;document.querySelector('.demo-display').hidden=false;document.querySelector('.demo-stage > .phone-frame').hidden=false;buttons.forEach(x=>x.setAttribute('aria-pressed','false'));cleanup();cleanup=()=>{};current=-1}};b.addEventListener('click',restore);b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')restore()})});
+ if(!document.querySelector('.motion-home'))show(0);
 })();
+async function initHouse(container,isDead){
+ const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/+esm');
+ const {RoomEnvironment}=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js/+esm');
+ if(isDead())return ()=>{};
+ const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(650,720);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;container.append(renderer.domElement);
+ const scene=new THREE.Scene(),pmrem=new THREE.PMREMGenerator(renderer),environment=new RoomEnvironment();scene.environment=pmrem.fromScene(environment).texture;
+ const camera=new THREE.PerspectiveCamera(35,650/720,.1,100);camera.position.set(8,6,10);camera.lookAt(0,1,0);
+ scene.add(new THREE.HemisphereLight(0xe8f3ff,0x6d7a51,1.2));const sun=new THREE.DirectionalLight(0xffe6c2,3);sun.position.set(5,10,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-8;sun.shadow.camera.right=8;sun.shadow.camera.top=8;sun.shadow.camera.bottom=-8;scene.add(sun);
+ const group=new THREE.Group();scene.add(group);const mat=(color,extra={})=>new THREE.MeshStandardMaterial({color,...extra});const wood=mat(0xb38b67),dark=mat(0x343b3a),trim=mat(0x514238),glass=mat(0xffce7c,{emissive:0xffa53d,emissiveIntensity:.65,roughness:.35}),grass=mat(0x819467),deck=mat(0x966e4e),leaf=mat(0x71875a);function box(w,h,d,m,x,y,z,rot=0){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.rotation.z=rot;o.castShadow=true;o.receiveShadow=true;group.add(o);return o}
+ const ground=new THREE.Mesh(new THREE.CylinderGeometry(4.7,4.7,.18,64),grass);ground.receiveShadow=true;ground.position.y=-.12;group.add(ground);box(4,2.6,3,wood,0,1.3,0);for(let x=-1.95;x<=1.96;x+=.22)box(.018,2.58,.025,trim,x,1.3,1.51);for(let z=-1.46;z<=1.46;z+=.22)box(.025,2.58,.018,trim,2.01,1.3,z);
+ box(2.45,.18,3.5,dark,-1.05,3.17,0,Math.PI/5);box(2.45,.18,3.5,dark,1.05,3.17,0,-Math.PI/5);box(1.1,1.1,.06,trim,-1,1.55,1.54);box(.94,.94,.07,glass,-1,1.55,1.59);box(.045,1,.08,trim,-1,1.55,1.64);box(.8,1.75,.08,trim,.92,.88,1.55);box(.5,.65,.04,glass,.92,1.3,1.61);box(1.25,.12,.65,dark,.92,2,1.78);box(2.9,.16,1.05,deck,0,.1,1.95);for(let x=-1.35;x<1.4;x+=.25)box(.018,.17,1.05,trim,x,.11,1.95);box(.08,1.2,.06,trim,-1,1.5,1.65,Math.PI/2);
+ [-3.15,3.2].forEach((x,i)=>{const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,1.7,10),trim);trunk.position.set(x,.85,i?-.8:.4);trunk.castShadow=true;group.add(trunk);for(const [dx,dy,dz,r] of [[0,2,0,.8],[-.45,1.8,0,.55],[.4,1.9,.1,.6],[0,2.45,0,.6]]){const crown=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),leaf);crown.position.set(x+dx,dy,(i?-.8:.4)+dz);crown.castShadow=true;group.add(crown)}});
+ let target=0,angle=0,drag=false,last=0,raf=0;const motion=matchMedia('(prefers-reduced-motion: reduce)');function move(e){if(drag){target+=(e.clientX-last)*.012;last=e.clientX}else if(e.pointerType==='mouse'){const r=container.getBoundingClientRect();target=((e.clientX-r.left)/r.width-.5)*Math.PI/3.6}if(motion.matches){group.rotation.y=target;renderer.render(scene,camera)}}function down(e){drag=true;last=e.clientX;container.setPointerCapture(e.pointerId)}function up(){drag=false}container.addEventListener('pointermove',move);container.addEventListener('pointerdown',down);container.addEventListener('pointerup',up);container.addEventListener('pointercancel',up);function frame(){angle+=(target-angle)*(motion.matches?1:.08);group.rotation.y=angle;renderer.render(scene,camera);if(!motion.matches)raf=requestAnimationFrame(frame)}frame();return ()=>{cancelAnimationFrame(raf);container.removeEventListener('pointermove',move);container.removeEventListener('pointerdown',down);container.removeEventListener('pointerup',up);container.removeEventListener('pointercancel',up);scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});scene.environment.dispose();environment.dispose();pmrem.dispose();renderer.dispose();renderer.domElement.remove()};
+}
