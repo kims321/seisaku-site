@@ -1,0 +1,5 @@
+car-concept.glb
+  Car Concept — Eric Chadwick / Darmstadt Graphics Group GmbH (2024)
+  https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+  License: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+  The Khronos / 3D Commerce logos in the model are NOT covered by the license and are hidden in this site.
